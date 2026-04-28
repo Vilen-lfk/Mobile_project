@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ЛБ_ЛБ</string>
+    <string name="hello_world">Привет, мир!</string>
+    <string name="edit_hint">Введите текст</string>
+    <string name="send_button">Отправить</string>
+    <string name="result_text">Результат появится здесь</string>
+    <string name="received_text_title">Здесь будет полученный текст</string>
+    <string name="back_button">Вернуть результат</string>
+</resources>
