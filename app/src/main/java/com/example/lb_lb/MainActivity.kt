@@ -10,8 +10,12 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import com.android.volley.Request
+import com.android.volley.toolbox.StringRequest
+import com.android.volley.toolbox.Volley
 
 class MainActivity : AppCompatActivity() {
 
@@ -19,6 +23,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnSend: Button
     private lateinit var tvResult: TextView
     private lateinit var sharedPreferences: SharedPreferences
+
+    // Глобальная очередь запросов Volley (важно!)
+    private lateinit var requestQueue: com.android.volley.RequestQueue
 
     private val getResultLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -38,6 +45,9 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+
+        // Инициализируем очередь запросов Volley
+        requestQueue = Volley.newRequestQueue(this)
 
         editTextData = findViewById(R.id.editTextData)
         btnSend = findViewById(R.id.btnSend)
@@ -62,7 +72,7 @@ class MainActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
-        // Переключение темы с проверкой на уже установленную тему
+        // Переключение темы
         val btnSwitchTheme = findViewById<Button>(R.id.btnSwitchTheme)
         btnSwitchTheme?.setOnClickListener {
             val currentMode = AppCompatDelegate.getDefaultNightMode()
@@ -73,8 +83,6 @@ class MainActivity : AppCompatActivity() {
             }
             AppCompatDelegate.setDefaultNightMode(newMode)
             sharedPreferences.edit().putInt("theme_mode", newMode).apply()
-            // Не вызываем recreate() здесь, так как тема применится при следующем запуске
-            // Вместо этого просто пересоздаём активность, но без риска цикла
             recreate()
         }
 
@@ -107,5 +115,65 @@ class MainActivity : AppCompatActivity() {
             stopService(intent)
             Toast.makeText(this, "Foreground сервис остановлен", Toast.LENGTH_SHORT).show()
         }
+
+        // Кнопка для получения шутки (Volley + Chuck Norris API)
+        val btnGetJoke = findViewById<Button>(R.id.btnGetJoke)
+        if (btnGetJoke == null) {
+            Toast.makeText(this, "ОШИБКА: кнопка btnGetJoke не найдена!", Toast.LENGTH_LONG).show()
+        } else {
+            btnGetJoke.setOnClickListener {
+                Toast.makeText(this, "КНОПКА РАБОТАЕТ!!!", Toast.LENGTH_LONG).show()
+                getChuckNorrisJoke()
+            }
+        }
+    }
+
+    private fun getChuckNorrisJoke() {
+        // Лог 1: метод вызван
+        android.util.Log.d("ChuckNorris", "Метод вызван")
+        Toast.makeText(this, "Запрос начался...", Toast.LENGTH_SHORT).show()
+
+        val url = "https://api.chucknorris.io/jokes/random"
+        android.util.Log.d("ChuckNorris", "URL: $url")
+
+        // Создаём очередь запросов
+        val queue = Volley.newRequestQueue(this)
+        android.util.Log.d("ChuckNorris", "Очередь создана")
+
+        // Создаём строковый запрос
+        val stringRequest = StringRequest(
+            Request.Method.GET, url,
+            { response ->
+                // Лог: ответ получен
+                android.util.Log.d("ChuckNorris", "Ответ получен: $response")
+                try {
+                    val json = org.json.JSONObject(response)
+                    val joke = json.getString("value")
+                    android.util.Log.d("ChuckNorris", "Шутка: $joke")
+                    showJokeDialog(joke)
+                } catch (e: Exception) {
+                    android.util.Log.e("ChuckNorris", "Ошибка разбора: ${e.message}")
+                    Toast.makeText(this, "Ошибка разбора: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            },
+            { error ->
+                // Лог: ошибка запроса
+                android.util.Log.e("ChuckNorris", "Ошибка Volley: ${error.message}")
+                Toast.makeText(this, "Ошибка сети: ${error.message}", Toast.LENGTH_LONG).show()
+            }
+        )
+
+        // Добавляем запрос в очередь
+        queue.add(stringRequest)
+        android.util.Log.d("ChuckNorris", "Запрос добавлен в очередь")
+    }
+
+    private fun showJokeDialog(joke: String) {
+        AlertDialog.Builder(this)
+            .setTitle("Шутка про Чака Норриса")
+            .setMessage(joke)
+            .setPositiveButton("Ещё!") { _, _ -> getChuckNorrisJoke() }
+            .setNegativeButton("Закрыть", null)
+            .show()
     }
 }
